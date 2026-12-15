@@ -16,15 +16,57 @@ It inspects Android application packages without executing them, flags manifest 
 
 ```text
 DroidAudit/
-├── droidaudit.py                       # CLI entry point and terminal output
-├── requirements.txt                    # Python dependencies
+├── droidaudit.py
+├── requirements.txt
 ├── reports/
-│   └── org.fdroid.fdroid_audit.md      # Sample audit report (F-Droid v2.0.3)
+│   └── org.fdroid.fdroid_audit.md
 └── scanner/
     ├── detectors/
-    │   ├── manifest_analyzer.py        # AndroidManifest.xml and OWASP checks
-    │   └── secret_scanner.py           # DEX, assets, and binary secret hunter
+    │   ├── manifest_analyzer.py
+    │   └── secret_scanner.py
     ├── auditor/
-    │   └── ai_auditor.py               # Gemini API integration
+    │   └── ai_auditor.py
     └── reports/
-        └── report_generator.py         # Markdown report builder
+        └── report_generator.py
+```
+
+## Installation
+
+```bash
+git clone [https://github.com/natifeyera16-byte/DroidAudit.git](https://github.com/natifeyera16-byte/DroidAudit.git)
+cd DroidAudit
+pip install -r requirements.txt
+```
+
+## Usage
+
+Run a quick demo scan against F-Droid:
+
+```bash
+python droidaudit.py --demo
+```
+
+Scan a local APK and save a Markdown report:
+
+```bash
+python droidaudit.py path/to/app.apk --report
+```
+
+Run a full scan with Gemini AI analysis and report export:
+
+```bash
+export GEMINI_API_KEY="your_api_key_here"
+python droidaudit.py path/to/app.apk --ai --report
+```
+
+## Sample Report
+
+A full sample output generated against **F-Droid v2.0.3** (642 internal files inspected, Security Score: 58/100) is available in [`reports/org.fdroid.fdroid_audit.md`](reports/org.fdroid.fdroid_audit.md).
+
+## Disclaimer
+
+DroidAudit is intended for defensive security research, developer self-auditing, and authorized testing only. Do not analyze applications without permission.
+
+## License
+
+This project is licensed under the [MIT License](LICENSE).
