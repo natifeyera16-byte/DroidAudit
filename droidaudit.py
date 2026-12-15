@@ -9,6 +9,7 @@ from rich.table import Table
 from scanner.auditor.ai_auditor import run_ai_audit
 from scanner.detectors.manifest_analyzer import SEVERITY_PENALTY, analyze_manifest
 from scanner.detectors.secret_scanner import scan_secrets
+from scanner.detectors.hardening_scanner import scan_hardening
 from scanner.reports.report_generator import generate_markdown_report
 
 console = Console()
@@ -39,7 +40,7 @@ def download_demo_apk() -> str:
 
 def print_report(meta: dict, findings: list, score: int, files_scanned: int) -> None:
     banner = (
-        "[bold green]DroidAudit v0.3[/bold green] | "
+        "[bold green]DroidAudit v0.4[/bold green] | "
         "Android APK Static Vulnerability & AI Security Auditor\n"
         f"[white]App:[/white] [bold]{meta['app_name']}[/bold] ({meta['package']})\n"
         f"[white]Version:[/white] {meta['version_name']} (Code {meta['version_code']}) | "
@@ -107,13 +108,16 @@ def main() -> None:
         console.print(f"[bold red]Error:[/bold red] File not found: {apk_path}")
         sys.exit(1)
 
-    console.print(f"[cyan][1/2] Analyzing AndroidManifest.xml in {apk_path}...[/cyan]")
+    console.print(f"[cyan][1/3] Analyzing AndroidManifest.xml in {apk_path}...[/cyan]")
     manifest_res = analyze_manifest(apk_path)
 
-    console.print("[cyan][2/2] Hunting for hardcoded secrets & endpoints in DEX/assets/binaries...[/cyan]\n")
+    console.print("[cyan][2/3] Hunting for hardcoded secrets & endpoints in DEX/assets/binaries...[/cyan]\n")
     secret_res = scan_secrets(apk_path)
 
-    all_findings = manifest_res["findings"] + secret_res["findings"]
+    console.print("[cyan][3/3] Checking Network Security Config & Flutter obfuscation...[/cyan]\n")
+    hardening_res = scan_hardening(apk_path)
+
+    all_findings = manifest_res["findings"] + secret_res["findings"] + hardening_res["findings"]
     score = 100
     for item in all_findings:
         score -= SEVERITY_PENALTY.get(item.severity, 0)
