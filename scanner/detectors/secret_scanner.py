@@ -88,7 +88,11 @@ IGNORED_HTTP_DOMAINS = (
     "opensource.org",
     "example.com",
     "example.org",
+    "example.net",
     "localhost",
+    "127.0.0.1",
+    "0.0.0.0",
+    "10.0.2.2",
     "purl.org",
     "xml.org",
     "java.sun.com",
@@ -101,7 +105,7 @@ def _should_scan(filename: str) -> bool:
     lower = filename.lower()
     if lower.endswith(SCAN_EXTENSIONS):
         return True
-    if lower.endswith("libapp.so"):  # Flutter compiled Dart binary
+    if lower.endswith("libapp.so"):
         return True
     if lower.startswith("assets/") and not lower.endswith((".png", ".jpg", ".webp", ".ttf", ".otf", ".mp3", ".mp4")):
         return True
@@ -151,7 +155,7 @@ def scan_secrets(apk_path: str) -> dict[str, Any]:
                         )
 
             for match in HTTP_URL_PATTERN.findall(data):
-                url = match.decode("utf-8", errors="ignore").rstrip(".,;)")
+                url = match.decode("utf-8", errors="ignore").rstrip(".,;)/")
                 if url and not _is_ignored_url(url):
                     http_endpoints.add(url)
 
