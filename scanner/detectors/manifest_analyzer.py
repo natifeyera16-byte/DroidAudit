@@ -108,12 +108,12 @@ def analyze_manifest(apk_path: str) -> dict[str, Any]:
                 )
 
             component_types = [
-                ("activity", "Activity", "MEDIUM"),
-                ("service", "Service", "HIGH"),
-                ("receiver", "Broadcast Receiver", "MEDIUM"),
-                ("provider", "Content Provider", "HIGH"),
+                ("activity", "Activities", "MEDIUM"),
+                ("service", "Services", "HIGH"),
+                ("receiver", "Broadcast Receivers", "MEDIUM"),
+                ("provider", "Content Providers", "HIGH"),
             ]
-            for tag, label, sev in component_types:
+            for tag, plural_label, sev in component_types:
                 exposed = []
                 for elem in app_elem.findall(tag):
                     exported = (elem.get(f"{ANDROID_NS}exported") or "").lower()
@@ -131,15 +131,14 @@ def analyze_manifest(apk_path: str) -> dict[str, Any]:
                         preview += f" (+{len(exposed) - 5} more)"
                     findings.append(
                         Finding(
-                            title=f"Unprotected Exported {label}s ({len(exposed)})",
+                            title=f"Unprotected Exported {plural_label} ({len(exposed)})",
                             severity=sev,
                             owasp="M8: Security Misconfiguration",
                             description=f"Publicly accessible without permission guards: {preview}",
-                            recommendation=f"Set android:exported='false' or enforce signature-level permissions on sensitive {label.lower()}s.",
+                            recommendation=f"Set android:exported='false' or enforce signature-level permissions on sensitive {plural_label.lower()}.",
                         )
                     )
 
-    # Check dangerous permissions
     flagged_perms = []
     for perm in apk.get_permissions():
         short_name = perm.split(".")[-1]
@@ -157,7 +156,6 @@ def analyze_manifest(apk_path: str) -> dict[str, Any]:
             )
         )
 
-    # Check target SDK version
     try:
         target_sdk_int = int(metadata["target_sdk"])
         if target_sdk_int < 31:
@@ -173,7 +171,6 @@ def analyze_manifest(apk_path: str) -> dict[str, Any]:
     except ValueError:
         pass
 
-    # Calculate security score (0-100)
     score = 100
     for item in findings:
         score -= SEVERITY_PENALTY.get(item.severity, 0)
