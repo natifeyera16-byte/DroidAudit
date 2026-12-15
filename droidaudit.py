@@ -5,7 +5,8 @@ import urllib.request
 from rich.console import Console
 from rich.panel import Panel
 from rich.table import Table
-from scanner.detectors.manifest_analyzer import analyze_manifest
+from scanner.detectors.manifest_analyzer import SEVERITY_PENALTY, analyze_manifest
+from scanner.detectors.secret_scanner import scan_secrets
 
 console = Console()
 
@@ -19,42 +20,42 @@ SEVERITY_COLORS = {
     "LOW": "cyan",
 }
 
+SEVERITY_ORDER = {"CRITICAL": 0, "HIGH": 1, "MEDIUM": 2, "LOW": 3}
+
 
 def download_demo_apk() -> str:
     os.makedirs("samples", exist_ok=True)
     if not os.path.exists(DEMO_APK_PATH):
         console.print(f"[cyan]Downloading sample APK ({DEMO_APK_URL})...[/cyan]")
-        req = urllib.request.Request(DEMO_APK_URL, headers={"User-Agent": "DroidAudit/0.1"})
+        req = urllib.request.Request(DEMO_APK_URL, headers={"User-Agent": "DroidAudit/0.2"})
         with urllib.request.urlopen(req, timeout=30) as response, open(DEMO_APK_PATH, "wb") as out_file:
             out_file.write(response.read())
         console.print(f"[green]Saved sample APK to {DEMO_APK_PATH}[/green]\n")
     return DEMO_APK_PATH
 
 
-def print_report(result: dict) -> None:
-    meta = result["metadata"]
-    findings = result["findings"]
-    score = result["score"]
-
+def print_report(meta: dict, findings: list, score: int, files_scanned: int) -> None:
     banner = (
-        "[bold green]DroidAudit v0.1[/bold green] | "
-        "Android APK Static Vulnerability Scanner\n"
+        "[bold green]DroidAudit v0.2[/bold green] | "
+        "Android APK Static Vulnerability & Secret Scanner\n"
         f"[white]App:[/white] [bold]{meta['app_name']}[/bold] ({meta['package']})\n"
         f"[white]Version:[/white] {meta['version_name']} (Code {meta['version_code']}) | "
         f"[white]SDK:[/white] Min {meta['min_sdk']} / Target {meta['target_sdk']} | "
-        f"[white]Permissions:[/white] {meta['permissions_count']}"
+        f"[white]Permissions:[/white] {meta['permissions_count']} | "
+        f"[white]Files Inspected:[/white] {files_scanned}"
     )
     console.print(Panel(banner, border_style="bright_blue", title="Target Overview"))
 
     if not findings:
-        console.print("[bold green]No manifest vulnerabilities detected![/bold green]")
+        console.print("[bold green]No vulnerabilities or exposed secrets detected![/bold green]")
     else:
+        sorted_findings = sorted(findings, key=lambda item: SEVERITY_ORDER.get(item.severity, 9))
         table = Table(title="Security Audit Findings", show_lines=True)
         table.add_column("Severity", justify="center", width=10)
         table.add_column("Issue & OWASP Category", style="bold white", width=28)
         table.add_column("Details & Recommendation", width=48)
 
-        for f in findings:
+        for f in sorted_findings:
             sev_style = SEVERITY_COLORS.get(f.severity, "white")
             table.add_row(
                 f"[{sev_style}]{f.severity}[/{sev_style}]",
@@ -92,9 +93,19 @@ def main() -> None:
         console.print(f"[bold red]Error:[/bold red] File not found: {apk_path}")
         sys.exit(1)
 
-    console.print(f"[cyan]Scanning {apk_path}...[/cyan]\n")
-    result = analyze_manifest(apk_path)
-    print_report(result)
+    console.print(f"[cyan][1/2] Analyzing AndroidManifest.xml in {apk_path}...[/cyan]")
+    manifest_res = analyze_manifest(apk_path)
+
+    console.print(f"[cyan][2/2] Hunting for hardcoded secrets & endpoints in DEX/assets/binaries...[/cyan]\n")
+    secret_res = scan_secrets(apk_path)
+
+    all_findings = manifest_res["findings"] + secret_res["findings"]
+    score = 100
+    for item in all_findings:
+        score -= SEVERITY_PENALTY.get(item.severity, 0)
+    score = max(0, score)
+
+    print_report(manifest_res["metadata"], all_findings, score, secret_res["files_scanned"])
 
 
 if __name__ == "__main__":
