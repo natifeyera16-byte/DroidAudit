@@ -4,7 +4,7 @@ import urllib.error
 import urllib.request
 from typing import Any
 
-DEFAULT_MODEL = "gemini-2.5-flash"
+DEFAULT_MODEL = "gemini-3.5-flash-lite"
 
 
 def _build_prompt(meta: dict[str, Any], findings: list, score: int) -> str:
