@@ -1,55 +1,54 @@
-# DroidAudit
+# DroidAudit v0.4
 
-DroidAudit is an open-source Android APK static vulnerability scanner and AI-assisted security auditor mapped to the OWASP Mobile Top 10.
-
-It inspects Android application packages without executing them, flags manifest misconfigurations, scans DEX bytecode, assets, and Flutter native binaries (`libapp.so`) for hardcoded secrets, exports clean Markdown audit reports, and optionally generates attack scenarios and remediation patches using the Gemini API.
+An open-source Python CLI static vulnerability scanner and optional Gemini AI security auditor for Android APKs, mapped to the **OWASP Mobile Top 10**.
 
 ## Features
 
-- **Manifest Security Analysis:** Checks `AndroidManifest.xml` for `android:debuggable`, `usesCleartextTraffic`, `allowBackup`, unprotected exported components (Activities, Services, Broadcast Receivers, Content Providers), high-risk permissions, and outdated target SDK versions.
-- **Secret and Endpoint Scanner:** Inspects `.dex`, `.arsc`, `.xml`, `.json`, `.env`, `assets/`, and Flutter `libapp.so` binaries for exposed AWS keys, private keys, Stripe live keys, GitHub tokens, Google/Firebase API keys, Firebase Realtime Database URLs, JWTs, and unencrypted HTTP endpoints.
-- **Weighted Security Score:** Calculates a 0 to 100 security score based on finding severity (`CRITICAL`, `HIGH`, `MEDIUM`, `LOW`).
-- **Gemini AI Auditor (`--ai`):** Sends static findings to the Gemini API to produce an executive risk summary, a realistic attack scenario, and concrete XML or code fixes.
-- **Markdown Report Export (`--report`):** Saves structured `.md` security assessment reports to the `reports/` directory.
+- **AndroidManifest.xml Security Analysis (M1, M5, M8, M9):** Detects `android:debuggable="true"`, `android:allowBackup="true"`, `android:usesCleartextTraffic="true"`, unprotected exported components (Activities, Services, Receivers, Providers), and high-risk permissions.
+- **Network Security Config Audit (M5):** Inspects `res/xml/*` network security configuration files (plaintext and binary AXML) for `<base-config>` or `<domain-config>` rules leaving `cleartextTrafficPermitted="true"` enabled.
+- **Flutter Binary Hardening Check (M7):** Scans `lib/*/libapp.so` in Flutter APKs for exposed Dart package/source paths (`package:.../*.dart`) indicating a release built without `--obfuscate`.
+- **Hardcoded Secrets & Endpoints Hunter (M1, M5):** Scans DEX, assets, and binaries for exposed API keys, tokens, credentials, and unencrypted `http://` endpoints with false-positive filtering.
+- **Optional Gemini AI Security Auditor (`--ai`):** Generates prioritized remediation guidance and executive risk summaries using Google Gemini.
+- **Markdown Report Export (`--report`):** Saves clean, shareable audit reports to `reports/`.
 
 ## Project Structure
 
 ```text
 DroidAudit/
-├── droidaudit.py
-├── requirements.txt
-├── reports/
-│   └── org.fdroid.fdroid_audit.md
-└── scanner/
-    ├── detectors/
-    │   ├── manifest_analyzer.py
-    │   └── secret_scanner.py
-    ├── auditor/
-    │   └── ai_auditor.py
-    └── reports/
-        └── report_generator.py
+├── droidaudit.py                        # CLI entrypoint & Rich terminal dashboard
+├── scanner/
+│   ├── detectors/
+│   │   ├── manifest_analyzer.py         # AndroidManifest.xml OWASP checks
+│   │   ├── secret_scanner.py            # DEX/assets secret & URL scanner
+│   │   └── hardening_scanner.py         # network_security_config & Flutter libapp.so checks
+│   ├── auditor/                         # Optional Gemini AI analysis module
+│   └── reports/                         # Markdown report generator
+├── tests/
+│   ├── test_scanner.py                  # Core scanner, masking & report unit tests
+│   └── test_hardening.py                # Network security config & Flutter obfuscation tests
+└── requirements.txt
 ```
 
 ## Installation
 
 ```bash
-git clone [https://github.com/natifeyera16-byte/DroidAudit.git](https://github.com/natifeyera16-byte/DroidAudit.git)
+git clone https://github.com/natifeyera16-byte/DroidAudit.git
 cd DroidAudit
 pip install -r requirements.txt
 ```
 
 ## Usage
 
-Run a quick demo scan against F-Droid:
+Run a quick demo scan using the bundled sample APK:
 
 ```bash
 python droidaudit.py --demo
 ```
 
-Scan a local APK and save a Markdown report:
+Scan any target APK file:
 
 ```bash
-python droidaudit.py path/to/app.apk --report
+python droidaudit.py path/to/app.apk
 ```
 
 Run a full scan with Gemini AI analysis and report export:
@@ -57,6 +56,12 @@ Run a full scan with Gemini AI analysis and report export:
 ```bash
 export GEMINI_API_KEY="your_api_key_here"
 python droidaudit.py path/to/app.apk --ai --report
+```
+
+## Running Tests
+
+```bash
+pytest -o pythonpath=. -v
 ```
 
 ## Sample Report
