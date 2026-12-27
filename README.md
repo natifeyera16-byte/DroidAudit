@@ -1,4 +1,13 @@
+<div align="center">
+
 # DroidAudit v0.4
+
+![Python](https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white)
+![Android](https://img.shields.io/badge/Android-3DDC84?style=for-the-badge&logo=android&logoColor=white)
+![OWASP](https://img.shields.io/badge/OWASP-Mobile%20Top%2010-000000?style=for-the-badge)
+![License](https://img.shields.io/badge/License-MIT-green?style=for-the-badge)
+
+</div>
 
 An open-source Python CLI static vulnerability scanner and optional Gemini AI security auditor for Android APKs, mapped to the **OWASP Mobile Top 10**.
 
